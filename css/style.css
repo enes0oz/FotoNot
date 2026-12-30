@@ -485,6 +485,13 @@ button, input, textarea { font: inherit; color: inherit; }
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 560px) {
+  /* Düğmeler iki eşit sütun; tek kalan satırı doldurur. */
+  .adders .btn { flex: 1 1 calc(50% - 4px); padding-inline: 8px; }
+  #clearAll { margin-left: 0; }
+  .card .acts .btn { flex: 1 1 calc(50% - 4px); padding-inline: 8px; }
+  .card:not(.note-page) .acts .quiet { flex-basis: 30%; }
+  .acts:has([data-act="open"][hidden]) [data-act="read"] { flex-basis: 100%; }
+  .note-page .acts { margin-left: 0; }
   .sheet { --pt: 1.4545px; --step: 6mm; min-height: 70vh; padding: 28px 20px; }
   .sheet-body { min-height: 50vh; }
   .view-bar .btn { padding-inline: 12px; }
