@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Sayfa, yazı okuma için yalnızca Gemini API'sine bağlanabilir. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src https://generativelanguage.googleapis.com; form-action 'none'">
+  <meta name="description" content="Defter, tahta ve belge fotoğraflarındaki yazıyı düzenlenebilir metne ve PDF'e çevir.">
+  <title>FotoNot</title>
+  <link rel="icon" type="image/svg+xml" href="img/simge.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1><img src="img/logo.svg" alt="FotoNot"></h1>
+    <p id="saveState" class="save-state" role="status"></p>
+    <button id="keyBtn" class="btn quiet" type="button">API anahtarı</button>
+  </header>
+
+  <main class="layout">
+    <section class="work" aria-label="Sayfalar">
+      <div class="adders">
+        <button id="addPhotos" class="btn primary" type="button">Fotoğraf ekle</button>
+        <button id="takePhoto" class="btn camera-only" type="button">Kamerayla çek</button>
+        <button id="readAll" class="btn" type="button" hidden>Tümünü oku</button>
+        <button id="openView" class="btn" type="button" hidden>Sayfaları aç</button>
+        <button id="addNote" class="btn" type="button">Boş sayfa ekle</button>
+        <button id="clearAll" class="btn quiet danger" type="button" hidden>Tümünü sil</button>
+      </div>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+
+      <button id="empty" class="empty" type="button" hidden>
+        <strong>Fotoğraflarını buraya bırak</strong>
+        <span>ya da seçmek için tıkla. Defter, tahta veya belgedeki yazı okunup düzenleyebileceğin metne çevrilir.</span>
+      </button>
+
+      <ol id="list" class="list"></ol>
+    </section>
+
+    <aside class="panel" aria-label="PDF ayarları">
+      <h2>PDF</h2>
+      <label class="field">
+        <span>Dosya adı</span>
+        <input id="fileName" type="text" maxlength="100" placeholder="FotoNot" autocomplete="off">
+      </label>
+      <fieldset class="field">
+        <legend>İçerik</legend>
+        <div class="seg">
+          <label><input type="radio" name="content" value="text" checked><span>Yalnızca yazı</span></label>
+          <label><input type="radio" name="content" value="photo"><span>Fotoğraf + yazı</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Sayfa yönü</legend>
+        <div class="seg">
+          <label><input type="radio" name="orientation" value="portrait" checked><span>Dikey</span></label>
+          <label><input type="radio" name="orientation" value="landscape"><span>Yatay</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="perPageField" class="field">
+        <legend>Sayfa başına fotoğraf</legend>
+        <div class="seg">
+          <label><input type="radio" name="perPage" value="1" checked><span>1</span></label>
+          <label><input type="radio" name="perPage" value="2"><span>2</span></label>
+          <label><input type="radio" name="perPage" value="4"><span>4</span></label>
+        </div>
+      </fieldset>
+      <div class="download">
+        <button id="download" class="btn primary wide" type="button" disabled>PDF indir</button>
+      </div>
+      <p class="privacy">Yazıya çevirdiğin fotoğraflar okunmak için Google Gemini'ye gönderilir. Google bunları ürünlerini geliştirmek için kullanabilir ve denetçileri görebilir; özel belge yükleme. Çalışman yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen o da silinir.</p>
+    </aside>
+  </main>
+
+  <section id="viewer" class="viewer" aria-label="Sayfa görünümü" hidden>
+    <div class="view-bar">
+      <button id="viewClose" class="btn quiet" type="button">Geri dön</button>
+      <div class="tabs" role="tablist" aria-label="Şerit sekmeleri">
+        <button type="button" role="tab" data-tab="giris" aria-selected="true">Giriş</button>
+        <button type="button" role="tab" data-tab="ekle" aria-selected="false">Ekle</button>
+        <button type="button" role="tab" data-tab="duzen" aria-selected="false">Düzen</button>
+        <button type="button" role="tab" data-tab="tablo" aria-selected="false" class="context" hidden>Tablo</button>
+        <button type="button" role="tab" data-tab="resim" aria-selected="false" class="context" hidden>Resim</button>
+      </div>
+      <button id="viewNote" class="btn" type="button">Not ekle</button>
+      <button id="viewDownload" class="btn primary" type="button">PDF indir</button>
+      <fieldset id="formatBar" class="format-bar" aria-label="Düzenleme araçları" disabled>
+        <div class="ribbon" role="tabpanel" data-panel="giris" aria-label="Giriş">
+          <div class="group" role="group" aria-label="Geri al">
+            <div class="row"><button id="undo" type="button" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled><svg viewBox="0 0 20 20"><path d="M4 8h8a4 4 0 0 1 0 8H8M7 4 3 8l4 4"/></svg></button></div>
+            <div class="row"><button id="redo" type="button" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled><svg viewBox="0 0 20 20"><path d="M16 8H8a4 4 0 0 0 0 8h4M13 4l4 4-4 4"/></svg></button></div>
+            <span class="caption">Geri al</span>
+          </div>
+          <div class="group" role="group" aria-label="Yazı tipi">
+            <div class="row">
+              <select id="fmtFont" aria-label="Yazı tipi" title="Yazı tipi">
+                <option value="">Düz</option><option value="arial">Arial tarzı</option><option value="times">Times tarzı</option>
+                <option value="daktilo">Daktilo</option><option value="elyazisi">El yazısı</option>
+                <option value="other" hidden></option>
+              </select>
+              <select id="fmtSize" aria-label="Yazı boyutu" title="Yazı boyutu">
+                <option value="">Normal</option>
+                <option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option>
+                <option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option>
+                <option value="other" hidden></option>
+              </select>
+              <button id="sizeUp" type="button" title="Yazıyı büyüt" aria-label="Yazıyı büyüt"><span class="big">A</span><sup>+</sup></button>
+              <button id="sizeDown" type="button" title="Yazıyı küçült" aria-label="Yazıyı küçült"><span>A</span><sup>−</sup></button>
+              <button id="fmtClear" type="button" title="Seçili yazının biçimini temizle">Biçimi temizle</button>
+            </div>
+            <div class="row">
+              <button id="fmtBold" type="button" aria-pressed="false" aria-label="Kalın" title="Kalın (Ctrl+B)"><b>K</b></button>
+              <button id="fmtItalic" type="button" aria-pressed="false" aria-label="İtalik" title="İtalik (Ctrl+I)"><i>T</i></button>
+              <button id="fmtUnderline" type="button" aria-pressed="false" aria-label="Altı çizili" title="Altı çizili (Ctrl+U)"><u>A</u></button>
+              <button id="fmtStrike" type="button" aria-pressed="false" aria-label="Üstü çizili" title="Üstü çizili"><s>ab</s></button>
+              <button id="fmtSub" type="button" aria-pressed="false" aria-label="Alt simge" title="Alt simge (H₂O)">x<sub>2</sub></button>
+              <button id="fmtSup" type="button" aria-pressed="false" aria-label="Üst simge" title="Üst simge (m²)">x<sup>2</sup></button>
+              <button id="fmtMark" type="button" aria-pressed="false" aria-label="Fosforlu kalem" title="Fosforlu kalem"><mark>V</mark></button>
+              <input id="fmtMarkColor" type="color" value="#ffe96b" list="markColors" aria-label="Fosforlu kalem rengi" title="Fosforlu kalem rengi">
+              <datalist id="markColors"><option>#ffe96b</option><option>#b9f6ca</option><option>#b3e5fc</option><option>#f8bbd0</option><option>#ffcc80</option><option>#e1bee7</option></datalist>
+              <button class="swatch" type="button" data-color="#191919" aria-pressed="false" aria-label="Siyah yazı" title="Siyah"></button>
+              <button class="swatch" type="button" data-color="#c62828" aria-pressed="false" aria-label="Kırmızı yazı" title="Kırmızı"></button>
+              <button class="swatch" type="button" data-color="#1557b0" aria-pressed="false" aria-label="Mavi yazı" title="Mavi"></button>
+              <button class="swatch" type="button" data-color="#2e7d32" aria-pressed="false" aria-label="Yeşil yazı" title="Yeşil"></button>
+              <button class="swatch" type="button" data-color="#7b1fa2" aria-pressed="false" aria-label="Mor yazı" title="Mor"></button>
+              <input id="fmtColor" type="color" value="#191919" aria-label="Başka yazı rengi" title="Başka yazı rengi">
+            </div>
+            <span class="caption">Yazı tipi</span>
+          </div>
+          <div class="group" role="group" aria-label="Paragraf">
+            <div class="row">
+              <select id="fmtKind" aria-label="Satır türü" title="Satır türü">
+                <option value="text">Metin</option><option value="heading">Başlık</option><option value="bullet">Madde</option>
+                <option value="number">Numaralı</option><option value="note">Not</option><option value="other" hidden></option>
+              </select>
+              <button id="fmtBullet" type="button" aria-pressed="false" title="Madde işaretleri" aria-label="Madde işaretleri"><svg viewBox="0 0 20 20"><path d="M8 5h9M8 10h9M8 15h9M3 5h.01M3 10h.01M3 15h.01"/></svg></button>
+              <button id="fmtNumber" type="button" aria-pressed="false" title="Numaralı liste" aria-label="Numaralı liste"><svg viewBox="0 0 20 20"><path d="M9 5h8M9 10h8M9 15h8"/><text x="1" y="7.500">1</text><text x="1" y="17.500">2</text></svg></button>
+            </div>
+            <div class="row">
+              <button type="button" data-set-align="left" aria-pressed="false" title="Sola hizala" aria-label="Sola hizala"><svg viewBox="0 0 20 20"><path d="M3 4h14M3 8h9M3 12h14M3 16h9"/></svg></button>
+              <button type="button" data-set-align="center" aria-pressed="false" title="Ortala" aria-label="Ortala"><svg viewBox="0 0 20 20"><path d="M3 4h14M6 8h8M3 12h14M6 16h8"/></svg></button>
+              <button type="button" data-set-align="right" aria-pressed="false" title="Sağa hizala" aria-label="Sağa hizala"><svg viewBox="0 0 20 20"><path d="M3 4h14M8 8h9M3 12h14M8 16h9"/></svg></button>
+              <button type="button" data-set-align="justify" aria-pressed="false" title="İki yana yasla" aria-label="İki yana yasla"><svg viewBox="0 0 20 20"><path d="M3 4h14M3 8h14M3 12h14M3 16h14"/></svg></button>
+              <button id="indentLess" type="button" title="Girintiyi azalt (Shift+Tab)" aria-label="Girintiyi azalt"><svg viewBox="0 0 20 20"><path d="M3 4h14M10 8h7M10 12h7M3 16h14M6 7.500 3.500 10 6 12.500"/></svg></button>
+              <button id="indentMore" type="button" title="Girintiyi artır (Tab)" aria-label="Girintiyi artır"><svg viewBox="0 0 20 20"><path d="M3 4h14M10 8h7M10 12h7M3 16h14M3.500 7.500 6 10l-2.500 2.500"/></svg></button>
+            </div>
+            <span class="caption">Paragraf</span>
+          </div>
+        </div>
+        <div class="ribbon" role="tabpanel" data-panel="ekle" aria-label="Ekle" hidden>
+          <button id="insTable" class="tool" type="button"><svg viewBox="0 0 20 20"><path d="M3 4h14v12H3zM3 8h14M3 12h14M8 4v12M12.500 4v12"/></svg>Tablo</button>
+          <button id="insImage" class="tool" type="button"><svg viewBox="0 0 20 20"><path d="M3 4h14v12H3zM3 14l4-4 3 3 3-4 4 5M7 7.500h.01"/></svg>Resim</button>
+          <button id="insNote" class="tool" type="button"><svg viewBox="0 0 20 20"><path d="M4 3h12v9l-4 5H4zM16 12h-4v5M7 7h6M7 10h4"/></svg>Not</button>
+          <button id="insRule" class="tool" type="button"><svg viewBox="0 0 20 20"><path d="M2 10h16"/></svg>Yatay çizgi</button>
+          <button id="insBreak" class="tool" type="button"><svg viewBox="0 0 20 20"><path d="M5 2v5h10V2M5 18v-5h10v5M2 10h2M7 10h2M11 10h2M16 10h2"/></svg>Sayfa sonu</button>
+          <button id="insDate" class="tool" type="button"><svg viewBox="0 0 20 20"><path d="M3 5h14v12H3zM3 9h14M7 3v4M13 3v4"/></svg>Tarih</button>
+          <button id="insSymbol" class="tool" type="button"><span class="glyph">Ω</span>Simge</button>
+        </div>
+        <div class="ribbon" role="tabpanel" data-panel="duzen" aria-label="Düzen" hidden>
+          <label>Sayfa yönü<select data-setting="orientation"><option value="portrait">Dikey</option><option value="landscape">Yatay</option></select></label>
+          <label>Kâğıt boyutu<select data-setting="paper"><option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option></select></label>
+          <label>Kenar boşluğu<select data-setting="margin"><option value="10">Dar</option><option value="15">Normal</option><option value="25">Geniş</option></select></label>
+          <label>Satır aralığı<select data-setting="lead"><option value="1.2">Sıkı</option><option value="1.4">Normal</option><option value="1.8">Geniş</option><option value="2.4">Çift</option></select></label>
+          <label>Sayfa numarası<select data-setting="numbers"><option value="yes">Göster</option><option value="no">Gizle</option></select></label>
+        </div>
+        <div class="ribbon" role="tabpanel" data-panel="tablo" aria-label="Tablo" hidden>
+          <div class="group"><div class="row"><button type="button" data-table="rowAbove">Üste satır</button><button type="button" data-table="colLeft">Sola sütun</button></div>
+            <div class="row"><button type="button" data-table="rowBelow">Alta satır</button><button type="button" data-table="colRight">Sağa sütun</button></div><span class="caption">Ekle</span></div>
+          <div class="group"><div class="row"><button type="button" data-table="rowDelete">Satırı sil</button><button type="button" data-table="remove" class="danger">Tabloyu sil</button></div>
+            <div class="row"><button type="button" data-table="colDelete">Sütunu sil</button></div><span class="caption">Sil</span></div>
+          <div class="group"><div class="row"><button id="tblHeader" type="button" data-table="header" aria-pressed="false">Başlık satırı</button></div>
+            <div class="row"><button id="tblFull" type="button" data-table="full" aria-pressed="false">Tam genişlik</button><button id="tblBorder" type="button" data-table="plain" aria-pressed="true">Kenarlık</button></div><span class="caption">Görünüm</span></div>
+        </div>
+        <div class="ribbon" role="tabpanel" data-panel="resim" aria-label="Resim" hidden>
+          <div class="group"><div class="row"><button type="button" data-width="25">%25</button><button type="button" data-width="50">%50</button><button type="button" data-width="75">%75</button><button type="button" data-width="100">%100</button></div><span class="caption">Genişlik</span></div>
+          <div class="group"><div class="row">
+              <button type="button" data-set-align="left">Sola</button><button type="button" data-set-align="center">Ortala</button><button type="button" data-set-align="right">Sağa</button></div><span class="caption">Konum</span></div>
+          <div class="group"><div class="row"><button id="figDelete" type="button" class="danger">Resmi sil</button></div><span class="caption">Sil</span></div>
+        </div>
+      </fieldset>
+    </div>
+    <div id="tablePop" class="pop" popover><div id="tableGrid" class="table-grid"></div><p id="tableSize">Boyutu seç</p></div>
+    <div id="symbolPop" class="pop symbols" popover aria-label="Simgeler"></div>
+    <div id="imageError" class="pop notice" popover role="alert">Resim açılamadı. JPG, PNG veya WebP dene.</div>
+    <input id="imageInput" type="file" accept="image/*" hidden>
+    <p class="view-hint">Yazıya tıklayıp düzelt, seçip biçim ver. <span id="viewCount"></span></p>
+    <div id="sheets" class="sheets"></div>
+  </section>
+
+  <div id="dropVeil" class="drop-veil" hidden>Eklemek için bırak</div>
+  <div id="toast" class="toast" role="status" hidden><span></span><button type="button" class="btn quiet" hidden>Geri al</button></div>
+
+  <dialog id="keyDialog" class="key" aria-labelledby="keyTitle">
+    <h2 id="keyTitle">Gemini API anahtarı</h2>
+    <p>Yazıları Google Gemini okur. Anahtarını <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>'dan ücretsiz oluşturabilirsin. Ücretsiz kalması için projeye faturalandırma bağlama. 18 yaşından büyük olman gerekir.</p>
+    <label class="field">
+      <span>Anahtar</span>
+      <input id="keyInput" type="password" autocomplete="off" spellcheck="false" aria-describedby="keyError">
+    </label>
+    <p id="keyError" class="key-error" role="alert"></p>
+    <label class="check"><input id="keyRemember" type="checkbox"><span>Bu tarayıcıda hatırla. Ortak kullanılan bilgisayarda işaretleme.</span></label>
+    <div class="crop-actions">
+      <button id="keyDelete" class="btn quiet danger" type="button">Anahtarı sil</button>
+      <button id="keyCancel" class="btn" type="button">Vazgeç</button>
+      <button id="keySave" class="btn primary" type="button">Kaydet</button>
+    </div>
+  </dialog>
+
+  <dialog id="cropDialog" class="crop" aria-labelledby="cropTitle">
+    <h2 id="cropTitle">Fotoğrafı kırp</h2>
+    <div class="crop-stage">
+      <div id="cropWrap" class="crop-wrap">
+        <canvas id="cropCanvas"></canvas>
+        <div id="cropBox" class="crop-box" tabindex="0" role="group" aria-label="Kırpma alanı, ok tuşlarıyla taşı">
+          <button type="button" data-h="nw" aria-label="Sol üst köşe"></button>
+          <button type="button" data-h="ne" aria-label="Sağ üst köşe"></button>
+          <button type="button" data-h="sw" aria-label="Sol alt köşe"></button>
+          <button type="button" data-h="se" aria-label="Sağ alt köşe"></button>
+        </div>
+      </div>
+    </div>
+    <div class="crop-actions">
+      <button id="cropReset" class="btn quiet" type="button">Tamamını seç</button>
+      <button id="cropCancel" class="btn" type="button">Vazgeç</button>
+      <button id="cropApply" class="btn primary" type="button">Kırp</button>
+    </div>
+  </dialog>
+
+  <template id="cardTpl">
+    <li class="card">
+      <div class="rail">
+        <button type="button" class="handle" data-act="drag" title="Sürükleyerek sırala" aria-label="Sırala: sürükle veya yukarı/aşağı ok tuşlarını kullan">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h12M2 11h12"/></svg>
+        </button>
+        <span class="num"></span>
+      </div>
+      <div class="thumb"><img alt=""></div>
+      <div class="fields">
+        <input class="title" type="text" maxlength="120" placeholder="Başlık" aria-label="Başlık">
+        <textarea class="note" rows="3" placeholder="Okunan yazı buraya gelir, istersen kendin de yazabilirsin" aria-label="Yazı"></textarea>
+        <div class="acts">
+          <button type="button" class="btn photo-only" data-act="read">Oku</button>
+          <button type="button" class="btn" data-act="open">Sayfayı aç</button>
+          <button type="button" class="btn quiet photo-only" data-act="rotate">Döndür</button>
+          <button type="button" class="btn quiet photo-only" data-act="crop">Kırp</button>
+          <button type="button" class="btn quiet danger" data-act="delete">Sil</button>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <script src="js/load.js"></script>
+  <script src="js/fonts.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/image.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/key.js"></script>
+  <script src="js/viewer.js"></script>
+  <script src="js/crop.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
