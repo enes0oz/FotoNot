@@ -202,7 +202,24 @@ button, input, textarea { font: inherit; color: inherit; }
 .seg input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -4px; border-radius: 8px; }
 .privacy { color: var(--muted); font-size: .875rem; }
 
-.viewing > .top, .viewing > .layout { display: none; }
+/* Koyu alt şerit; kısa sayfada da ekranın dibinde durur. */
+body { min-height: 100vh; }
+.foot {
+  position: sticky;
+  top: 100vh;
+  display: grid;
+  justify-items: center;
+  padding: 20px 16px;
+  background: #15182e;
+  color: #b3b6cf;
+  font-size: .875rem;
+}
+.foot > * { display: grid; align-content: center; min-height: 36px; }
+.foot a { color: inherit; text-decoration: none; }
+.foot a:hover { color: #fff; text-decoration: underline; }
+.foot a:focus-visible { outline-color: #ffcf70; }
+
+.viewing > .top, .viewing > .layout, .viewing > .foot { display: none; }
 .view-bar {
   flex-wrap: wrap;
   position: sticky;
@@ -468,7 +485,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent); flex: none; }
 
 @media (max-width: 860px) {
-  .layout { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 104px; }
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 32px; }
+  .foot { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } /* sabit PDF düğmesinin üstünde kalsın */
   .top { gap: 8px; padding: 14px 16px 8px; }
   .top h1 { padding: 0; }
   .top h1 img { height: 48px; }
