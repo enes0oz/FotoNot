@@ -28,7 +28,7 @@ Metin alanında `# ` ile başlayan satır başlık, `- ` ile başlayan satır ma
 | `js/crop.js` | Kırpma penceresi |
 | `js/pdf.js` | PDF sayfa düzeni |
 | `js/db.js` | Tarayıcı içi kayıt (IndexedDB) |
-| `img/` | Logo ve sekme simgesi; harfler Damion yazı tipinden (OFL) çizime dönüştürüldü |
+| `img/` | Logo (harfler Damion yazı tipinden (OFL) çizime dönüştürüldü) ve sekme simgesi (Enes Öz logosu) |
 | `vendor/` | jsPDF 4.2.1 (PDF yazma), pdf.js 3.11.174 (PDF açma; çift tıklamayla da çalışsın diye modülsüz son sürüm) ve DejaVu Sans, Liberation, Mali fontları (Türkçe karakterler için), lisanslarıyla |
 
 `vendor/fonts.js`, DejaVuSans ve DejaVuSans-Bold TTF dosyalarının base64 hâlidir. `vendor/font-*.js` dosyaları Liberation Sans, Serif ve Mono 2.1.5 (`arial`, `times`, `daktilo`) ile Mali'den (`elyazisi`) aynı biçimde üretildi.
