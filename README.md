@@ -1,6 +1,6 @@
 # FotoNot
 
-Defter, tahta ve belge fotoğraflarındaki yazıyı okuyup düzenlenebilir metne ve PDF'e çeviren web sitesi. Üyelik ve sunucu yoktur.
+Defter, tahta ve belge fotoğraflarındaki ya da PDF'lerdeki yazıyı okuyup düzenlenebilir metne ve PDF'e çeviren web sitesi. Üyelik ve sunucu yoktur.
 
 Yazıları Google Gemini API'nin ücretsiz katmanı (`gemini-3.8-flash`, sınır dolunca `gemini-3.5-flash-lite`) okur. Herkes kendi API anahtarını kendi tarayıcısında girer; anahtarı asla koda yazma. Yazıya çevrilen fotoğraflar Google'a gönderilir; ücretsiz katmanda Google bunları ürünlerini geliştirmek için kullanabilir. Kalan her şey tarayıcıda kalır.
 
@@ -18,6 +18,7 @@ Metin alanında `# ` ile başlayan satır başlık, `- ` ile başlayan satır ma
 |---|---|
 | `js/app.js` | Arayüz: ekleme, sıralama, silme, ayarlar |
 | `js/image.js` | Fotoğraf okuma, döndürme, kırpma |
+| `js/import.js` | Eklenen dosyayı görüntüye çevirme; PDF'in her sayfası ayrı kart olur |
 | `js/reader.js` | Fotoğraftaki yazıyı ve sayfa düzenini okuma |
 | `js/fonts.js` | Yazı tiplerinin yüklenmesi |
 | `js/format.js` | Yazı biçiminin kuralları |
@@ -28,6 +29,6 @@ Metin alanında `# ` ile başlayan satır başlık, `- ` ile başlayan satır ma
 | `js/pdf.js` | PDF sayfa düzeni |
 | `js/db.js` | Tarayıcı içi kayıt (IndexedDB) |
 | `img/` | Logo ve sekme simgesi; harfler Damion yazı tipinden (OFL) çizime dönüştürüldü |
-| `vendor/` | jsPDF 4.2.1 ve DejaVu Sans, Liberation, Mali fontları (Türkçe karakterler için), lisanslarıyla |
+| `vendor/` | jsPDF 4.2.1 (PDF yazma), pdf.js 3.11.174 (PDF açma; çift tıklamayla da çalışsın diye modülsüz son sürüm) ve DejaVu Sans, Liberation, Mali fontları (Türkçe karakterler için), lisanslarıyla |
 
 `vendor/fonts.js`, DejaVuSans ve DejaVuSans-Bold TTF dosyalarının base64 hâlidir. `vendor/font-*.js` dosyaları Liberation Sans, Serif ve Mono 2.1.5 (`arial`, `times`, `daktilo`) ile Mali'den (`elyazisi`) aynı biçimde üretildi.

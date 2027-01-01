@@ -20,18 +20,18 @@
   <main class="layout">
     <section class="work" aria-label="Sayfalar">
       <div class="adders">
-        <button id="addPhotos" class="btn primary" type="button">Fotoğraf ekle</button>
+        <button id="addPhotos" class="btn primary" type="button">Fotoğraf / PDF ekle</button>
         <button id="takePhoto" class="btn camera-only" type="button">Kamerayla çek</button>
         <button id="readAll" class="btn" type="button" hidden>Tümünü oku</button>
         <button id="openView" class="btn" type="button" hidden>Sayfaları aç</button>
         <button id="addNote" class="btn" type="button">Boş sayfa ekle</button>
         <button id="clearAll" class="btn quiet danger" type="button" hidden>Tümünü sil</button>
       </div>
-      <input id="fileInput" type="file" accept="image/*" multiple hidden>
+      <input id="fileInput" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
 
       <button id="empty" class="empty" type="button" hidden>
-        <strong>Fotoğraflarını buraya bırak</strong>
+        <strong>Fotoğraf veya PDF bırak</strong>
         <span>ya da seçmek için tıkla. Defter, tahta veya belgedeki yazı okunup düzenleyebileceğin metne çevrilir.</span>
       </button>
 
@@ -69,7 +69,7 @@
       <div class="download">
         <button id="download" class="btn primary wide" type="button" disabled>PDF indir</button>
       </div>
-      <p class="privacy">Yazıya çevirdiğin fotoğraflar okunmak için Google Gemini'ye gönderilir. Google bunları ürünlerini geliştirmek için kullanabilir ve denetçileri görebilir; özel belge yükleme. Çalışman yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen o da silinir.</p>
+      <p class="privacy">Yazıya çevirdiğin fotoğraflar ve PDF sayfaları okunmak için Google Gemini'ye gönderilir. Google bunları ürünlerini geliştirmek için kullanabilir ve denetçileri görebilir; özel belge yükleme. Çalışman yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen o da silinir.</p>
     </aside>
   </main>
 
@@ -260,6 +260,7 @@
   <script src="js/format.js"></script>
   <script src="js/db.js"></script>
   <script src="js/image.js"></script>
+  <script src="js/import.js"></script>
   <script src="js/pdf.js"></script>
   <script src="js/reader.js"></script>
   <script src="js/key.js"></script>

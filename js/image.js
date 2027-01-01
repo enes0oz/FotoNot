@@ -66,5 +66,5 @@ const Img = (() => {
     if (c) page.crop = { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w };
   }
 
-  return { FULL, importFile, render, rotateRight, toBlob };
+  return { FULL, importFile, newCanvas, render, rotateRight, toBlob };
 })();

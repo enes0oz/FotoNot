@@ -232,18 +232,27 @@
   async function addFiles(files) {
     const failed = [];
     let added = 0;
+    let order = 0;
+    let reason = '';
     for (const file of files) {
-      if (files.length > 1) $('saveState').textContent = `Ekleniyor: ${added + failed.length + 1} / ${files.length}`;
+      order += 1;
+      if (files.length > 1 || Import.isPdf(file)) $('saveState').textContent = `Ekleniyor: ${order} / ${files.length}`;
       try {
-        const page = newPage('photo', await Img.importFile(file));
-        insert(page);
-        added += 1;
-        await persist(DB.addPage(page));
+        const images = Import.images(file, (n, total) => { $('saveState').textContent = `PDF sayfası ekleniyor: ${n} / ${total}`; });
+        for await (const blob of images) {
+          const page = newPage('photo', blob);
+          insert(page);
+          added += 1;
+          // Kayıt yeri dolduysa kalan sayfaları eklemeyi sürdürme.
+          if (!await persist(DB.addPage(page)) && Import.isPdf(file)) break;
+        }
       } catch (err) {
         console.warn(file.name, err);
         failed.push(file);
+        reason = reason || err?.reason;
       }
     }
+    if (!added) $('saveState').textContent = '';
     if (added) {
       saveOrder();
       navigator.storage?.persist?.().catch(() => {});
@@ -251,9 +260,9 @@
     if (failed.length) {
       const heic = failed.some((f) => /\.(heic|heif)$/i.test(f.name) || /hei[cf]/.test(f.type));
       const names = failed.length === 1 ? failed[0].name : `${failed.length} dosya`;
-      toast(heic
+      toast(reason ? `${names} açılamadı. ${reason}` : heic
         ? `${names} açılamadı. Bu tarayıcı HEIC desteklemiyor; fotoğrafı JPEG olarak kaydedip yeniden ekle.`
-        : `${names} açılamadı. JPG, PNG veya WebP bir fotoğraf seç.`);
+        : `${names} açılamadı. JPG, PNG, WebP veya PDF dosyası seç.`);
     }
   }
 
@@ -409,7 +418,7 @@
     addFiles([...e.dataTransfer.files]);
   });
   document.addEventListener('paste', (e) => {
-    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/') || Import.isPdf(f));
     if (!files.length) return;
     e.preventDefault();
     addFiles(files);
